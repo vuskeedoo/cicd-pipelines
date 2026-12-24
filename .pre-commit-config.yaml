@@ -1,0 +1,164 @@
+---
+# Install quality/requirements.txt in the active Python 3.12 environment.
+# The manual stage runs the portable suite only. The commit stage adds repository hooks.
+minimum_pre_commit_version: "4.7.0"
+default_stages: [pre-commit, manual]
+exclude: >-
+  (?x)(^|/)(\.git|\.terraform|\.venv|venv|\.tox|\.tools|\.mypy_cache|
+  \.ruff_cache|\.pytest_cache|__pycache__|node_modules|dist|build|out)/
+repos:
+  - repo: local
+    hooks:
+      - id: detect-private-key
+        name: Detect private keys
+        language: unsupported
+        entry: detect-private-key
+        types: [text]
+      - id: detect-aws-credentials
+        name: Detect local AWS credentials in tracked files
+        language: unsupported
+        entry: detect-aws-credentials
+        args: [--allow-missing-credentials]
+        types: [text]
+      - id: check-added-large-files
+        name: Check file size (500 KiB)
+        language: unsupported
+        entry: check-added-large-files
+        args: [--maxkb=500, --enforce-all]
+        types: [file]
+      - id: check-case-conflict
+        name: Check filename case conflicts
+        language: unsupported
+        entry: check-case-conflict
+        require_serial: true
+      - id: check-symlinks
+        name: Check symlink targets
+        language: unsupported
+        entry: check-symlinks
+        types: [symlink]
+      - id: check-executables-have-shebangs
+        name: Check executable scripts for shebangs
+        language: unsupported
+        entry: check-executables-have-shebangs
+        types: [text, executable]
+      - id: check-merge-conflict
+        name: Check unresolved merge markers
+        language: unsupported
+        entry: check-merge-conflict
+        args: [--assume-in-merge]
+        types: [text]
+
+      # Only the four non-Terraform languages receive automatic whitespace fixes.
+      - id: fix-byte-order-marker
+        name: Remove UTF-8 byte order marks
+        language: unsupported
+        entry: fix-byte-order-marker
+        types_or: [python, yaml, json, shell]
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+        language: unsupported
+        entry: trailing-whitespace-fixer
+        types_or: [python, yaml, json, shell]
+      - id: end-of-file-fixer
+        name: Ensure a final newline
+        language: unsupported
+        entry: end-of-file-fixer
+        types_or: [python, yaml, json, shell]
+
+      - id: terraform-order
+        name: Check alphabetical Terraform variable and output names
+        language: unsupported
+        entry: python -m quality.terraform_order
+        files: '(^|/)(variables|outputs)\.tf$'
+        types: [file]
+        require_serial: true
+
+      - id: isort
+        name: Sort Python imports
+        language: unsupported
+        entry: isort
+        args: [--profile=black, --line-length=88]
+        types: [python]
+        require_serial: true
+      - id: black
+        name: Format Python
+        language: unsupported
+        entry: black
+        args: [--line-length=88, --workers=1]
+        types: [python]
+        require_serial: true
+      - id: flake8
+        name: Lint Python
+        language: unsupported
+        entry: flake8
+        args: [--config=quality/flake8.ini, --jobs=1]
+        types: [python]
+        require_serial: true
+      - id: pydocstyle
+        name: Check Python docstrings
+        language: unsupported
+        entry: pydocstyle
+        types: [python]
+        require_serial: true
+      - id: pylint
+        name: Analyze Python with project dependencies
+        language: unsupported
+        entry: python -m pylint
+        args: [--persistent=n, --score=n, --reports=n]
+        files: '\.py$'
+        types: [python]
+        require_serial: true
+
+      - id: check-yaml
+        name: Parse YAML streams, including files with custom tags
+        language: unsupported
+        entry: check-yaml
+        args: [--unsafe]
+        types: [yaml]
+      - id: yamllint
+        name: Check YAML style and duplicate keys
+        language: unsupported
+        entry: yamllint
+        args: [--strict, -c, quality/yamllint.yml]
+        types: [yaml]
+        require_serial: true
+      - id: check-json
+        name: Reject invalid JSON or duplicate keys
+        language: unsupported
+        entry: check-json
+        # A formatter must never collapse duplicate keys.
+        fail_fast: true
+        types: [json]
+      - id: pretty-format-json
+        name: Format JSON with two spaces and preserve key order
+        language: unsupported
+        entry: pretty-format-json
+        args: [--autofix, --no-sort-keys, --indent=2]
+        types: [json]
+      - id: mixed-line-ending
+        name: Normalize line endings
+        language: unsupported
+        entry: mixed-line-ending
+        args: [--fix=lf]
+        types_or: [python, yaml, json, shell]
+      - id: shellcheck
+        name: Lint shell scripts
+        language: unsupported
+        entry: shellcheck
+        types: [shell]
+
+      # The existing GitHub quality and security jobs still run independently.
+      - id: fast-checks
+        name: Existing AWS repository fast checks
+        language: unsupported
+        entry: python -m quality.repository fast
+        stages: [pre-commit]
+        pass_filenames: false
+        always_run: true
+      - id: staged-secrets
+        name: Existing staged Gitleaks scan
+        language: unsupported
+        entry: python -m quality.repository staged
+        stages: [pre-commit]
+        pass_filenames: false
+        always_run: true

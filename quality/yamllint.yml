@@ -1,0 +1,46 @@
+---
+extends: default
+rules:
+  braces:
+    max-spaces-inside: 1
+    level: error
+  brackets:
+    max-spaces-inside: 1
+    level: error
+  colons:
+    max-spaces-after: -1
+    level: error
+  commas:
+    max-spaces-after: -1
+    level: error
+  comments: enable
+  comments-indentation: disable
+  document-start:
+    level: error
+    # Exempt Actions and generated multi-document streams from the start marker.
+    ignore: |
+      .github/workflows/*
+      gitops/base/core.yaml
+      gitops/overlays/*/resources.yaml
+  empty-lines:
+    max: 3
+    level: error
+  hyphens:
+    level: error
+  indentation:
+    spaces: 2
+    indent-sequences: true
+    # PyYAML emits unindented sequences. tools/render.py --check owns these files.
+    ignore: |
+      gitops/base/core.yaml
+      gitops/overlays/*/resources.yaml
+  key-duplicates: enable
+  line-length: disable
+  new-line-at-end-of-file: enable
+  new-lines:
+    type: unix
+  octal-values: enable
+  trailing-spaces: enable
+  truthy:
+    allowed-values: ['yes', 'no', 'true', 'false']
+    check-keys: false

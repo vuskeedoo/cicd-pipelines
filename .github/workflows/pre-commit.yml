@@ -1,0 +1,40 @@
+---
+name: Pre-commit
+'on':
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  lint:
+    name: Source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            quality/requirements.txt
+            apps/requirements.txt
+      - name: Install lint and project dependencies
+        shell: bash
+        run: |
+          args=(-r quality/requirements.txt)
+          for req in requirements-dev.txt apps/requirements.txt; do
+            if [[ -f "$req" ]]; then
+              args+=(-r "$req")
+            fi
+          done
+          python -m pip install "${args[@]}"
+          python -m pip check
+      - name: Validate configuration and run ordering tests
+        run: |
+          pre-commit validate-config
+          python -m unittest quality.test_terraform_order
+      - name: Run the shared checks
+        run: pre-commit run --all-files --hook-stage manual --color=always

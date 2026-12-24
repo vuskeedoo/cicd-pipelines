@@ -1,0 +1,14 @@
+---
+name: Verify ci-lint
+'on':
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-lint:
+    uses: ./.github/workflows/pre-commit.yml
