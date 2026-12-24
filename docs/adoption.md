@@ -1,4 +1,6 @@
-# Adopting ci-lint in the AWS projects
+# Optional adoption of ci-lint in the AWS projects
+
+The [workflow copies](../README.md#aws-workflow-copies) in `cicd` are for reference. The steps below describe a separate, optional migration of the linter.
 
 The reviewed versions of [Infrastructure Platform](https://github.com/vuskeedoo/aws-infrastructure-platform/tree/49ff91c2bcfacc0ce0b7f65df828a9f5ce6aff49) and [Organizations Examples](https://github.com/vuskeedoo/aws-organizations-examples/tree/1ab312f231be80183bceaf09137203632745ad63) call `verify.yml` from both the pipeline and the release workflow.
 

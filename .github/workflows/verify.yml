@@ -1,5 +1,5 @@
 ---
-name: Verify ci-lint
+name: Verify cicd
 'on':
   pull_request:
   push:

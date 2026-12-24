@@ -20,6 +20,8 @@ rules:
     # Exempt Actions and generated multi-document streams from the start marker.
     ignore: |
       .github/workflows/*
+      templates/*/.github/workflows/*
+      templates/*/.github/actionlint.yaml
       gitops/base/core.yaml
       gitops/overlays/*/resources.yaml
   empty-lines:

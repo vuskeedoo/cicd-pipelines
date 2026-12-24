@@ -1,0 +1,52 @@
+name: Protected environment deployment
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  apply:
+    if: >-
+      ${{ vars.ENABLE_AWS_DEPLOY == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      contains(fromJSON('["dev","stage","prod"]'), inputs.target) }}
+    environment:
+      name: ${{ inputs.target }}
+    runs-on: [self-hosted, linux, x64, private-eks]
+    timeout-minutes: 90
+    concurrency:
+      group: apply-${{ inputs.target }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ inputs.target }}
+      TF_VAR_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_VAR_admin_arn: ${{ vars.EKS_ADMIN_ARN }}
+      TF_VAR_flow_log_bucket_arn: ${{ vars.FLOW_LOG_BUCKET_ARN }}
+      TF_VAR_sns_key: ${{ vars.SNS_KEY_ARN }}
+      TF_IN_AUTOMATION: "true"
+      STATE_BUCKET: ${{ vars.STATE_BUCKET }}
+      STATE_KEY: ${{ vars.STATE_KMS_ARN }}
+      ECR_REPO: ${{ vars.ECR_REPO }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version-file: .python-version
+      - name: Install reviewed binaries
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python tools/install.py terraform kustomize trivy
+          echo "$PWD/.tools" >> "$GITHUB_PATH"
+      - name: Assume the role for this environment
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-session-name: pipeline-${{ github.run_id }}
+      - run: bash tools/deploy.sh
