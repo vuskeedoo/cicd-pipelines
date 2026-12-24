@@ -1,8 +1,8 @@
-# cicd
+# cicd-pipelines
 
-[![Verify cicd](https://github.com/vuskeedoo/cicd/actions/workflows/verify.yml/badge.svg)](https://github.com/vuskeedoo/cicd/actions/workflows/verify.yml)
+[![Verify cicd-pipelines](https://github.com/vuskeedoo/cicd-pipelines/actions/workflows/verify.yml/badge.svg)](https://github.com/vuskeedoo/cicd-pipelines/actions/workflows/verify.yml)
 
-This private repository holds the [ci-lint configuration](.pre-commit-config.yaml) for Terraform, Python, YAML, JSON and shell scripts, plus copies of the AWS workflows. The [lint workflow](.github/workflows/pre-commit.yml) runs the same checks as the local manual stage. It needs read access to the checkout. No AWS credentials or private package credentials are required.
+This repository holds the [ci-lint configuration](.pre-commit-config.yaml) for Terraform, Python, YAML, JSON and shell scripts, plus copies of the AWS workflows. The [lint workflow](.github/workflows/pre-commit.yml) runs the same checks as the local manual stage. It needs read access to the checkout. No AWS credentials or private package credentials are required.
 
 ## AWS workflow copies
 
@@ -42,7 +42,7 @@ Keep the virtual environment active when committing. Hooks use programs on your 
 
 1. Run `bash scripts/export.sh` in this checkout using Bash or Git Bash. It writes the ten shared files from the current commit to `dist/ci-lint-<commit>.zip`. The filename records the version. Local edits are excluded.
 2. Extract to a temporary folder. On a working branch of the target repository, merge the files at the repository root. Preserve existing checks and editor settings. Review the files before including them in a public repository.
-3. Add the following job under your existing workflow's `jobs` key. The relative path uses the target's own copy. Public repositories can run the workflow without a token for this private repository.
+3. Add the following job under your existing workflow's `jobs` key. The relative path uses the target's own copy. This keeps the workflow and rules versioned together.
 4. Install the project's Python dependencies alongside `quality/requirements.txt`. Stage the imported files, run the checks above and resolve baseline findings before making the job required. Repeat the export when updating to a newer commit.
 
 ```yaml
@@ -51,6 +51,20 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/pre-commit.yml
+```
+
+### Call the public workflow directly
+
+To share the workflow without maintaining a local copy, import `.pre-commit-config.yaml`, `.editorconfig` and `quality/` from the same revision as the workflow. The workflow checks out the calling repository and runs its rules and tests. It also installs `requirements-dev.txt` and `apps/requirements.txt` when present.
+
+Use this job instead of the local call above. The pinned revision contains the same lint workflow and rules as this guide. Update the SHA and imported files together.
+
+```yaml
+jobs:
+  source-lint:
+    permissions:
+      contents: read
+    uses: vuskeedoo/cicd-pipelines/.github/workflows/pre-commit.yml@a1a438d4bd2aa41e698f83d5a257dbb513208914
 ```
 
 See [the AWS integration notes and migration prompt](docs/adoption.md) for the existing Infrastructure Platform and Organizations Examples workflows.
@@ -86,6 +100,6 @@ To focus on Terraform, run `pre-commit run terraform-order --all-files`. See the
 
 ## How this repository runs CI
 
-[Verify cicd](.github/workflows/verify.yml) calls the shared workflow on pull requests, pushes to `main` and manual dispatches. Examples exercise Terraform and JSON, the export script exercises ShellCheck, and the hooks and workflows exercise Python and YAML. The export leaves out this caller, the examples and the documentation.
+[Verify cicd-pipelines](.github/workflows/verify.yml) calls the shared workflow on pull requests, pushes to `main` and manual dispatches. Examples exercise Terraform and JSON, the export script exercises ShellCheck, and the hooks and workflows exercise Python and YAML. The export leaves out this caller, the examples and the documentation.
 
-PR creation is limited to collaborators. Keep `@vuskeedoo` as the only writer to retain owner-only PR creation and merging. GitHub Actions runs with read-only contents permission.
+Fork pull requests can change the dependencies and checks executed by CI. Review those changes before approving runs. Keep the job on GitHub-hosted runners with read-only contents permission and no inherited secrets.

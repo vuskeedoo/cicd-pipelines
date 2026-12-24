@@ -1,5 +1,5 @@
 ---
-name: Verify cicd
+name: Verify cicd-pipelines
 'on':
   pull_request:
   push:
