@@ -1,0 +1,76 @@
+name: Pipeline
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Full chain, a single destination, or stage through prod
+        type: choice
+        options: [full, stage, prod, stage-prod]
+        required: true
+        default: full
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  checks:
+    uses: ./.github/workflows/verify.yml
+  gate:
+    if: always()
+    needs: checks
+    name: Required checks
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.checks.result }}" = success
+
+  route:
+    needs: gate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_AWS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.choose.outputs.targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: choose
+        env:
+          ROUTE: ${{ inputs.route || 'full' }}
+        run: python3 tools/route.py "$ROUTE" >> "$GITHUB_OUTPUT"
+  dev:
+    needs: route
+    if: contains(fromJSON(needs.route.outputs.targets), 'dev')
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: dev
+  stage:
+    needs: [route, dev]
+    if: >-
+      ${{ !cancelled() && needs.route.result == 'success' &&
+      contains(fromJSON(needs.route.outputs.targets), 'stage') &&
+      (!contains(fromJSON(needs.route.outputs.targets), 'dev') || needs.dev.result == 'success') }}
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: stage
+  prod:
+    needs: [route, stage]
+    if: >-
+      ${{ !cancelled() && needs.route.result == 'success' &&
+      contains(fromJSON(needs.route.outputs.targets), 'prod') &&
+      (!contains(fromJSON(needs.route.outputs.targets), 'stage') || needs.stage.result == 'success') }}
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: prod

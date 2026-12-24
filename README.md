@@ -1,8 +1,27 @@
-# ci-lint
+# cicd
 
-[![Verify ci-lint](https://github.com/vuskeedoo/ci-lint/actions/workflows/verify.yml/badge.svg)](https://github.com/vuskeedoo/ci-lint/actions/workflows/verify.yml)
+[![Verify cicd](https://github.com/vuskeedoo/cicd/actions/workflows/verify.yml/badge.svg)](https://github.com/vuskeedoo/cicd/actions/workflows/verify.yml)
 
-One [pre-commit configuration](.pre-commit-config.yaml) for Terraform, Python, YAML, JSON and shell scripts. The [GitHub Actions workflow](.github/workflows/pre-commit.yml) runs the same checks as the local manual stage. It needs read access to the checkout. No AWS credentials or private package credentials are required.
+This private repository holds the [ci-lint configuration](.pre-commit-config.yaml) for Terraform, Python, YAML, JSON and shell scripts, plus copies of the AWS workflows. The [lint workflow](.github/workflows/pre-commit.yml) runs the same checks as the local manual stage. It needs read access to the checkout. No AWS credentials or private package credentials are required.
+
+## AWS workflow copies
+
+| Workflow folder | Source revision | Workflows |
+| --- | --- | --- |
+| [Organizations Examples](templates/aws-organizations-examples/.github/workflows/) | [1ab312f](https://github.com/vuskeedoo/aws-organizations-examples/tree/1ab312f231be80183bceaf09137203632745ad63/.github/workflows) | Pipeline, verification, provider review, release |
+| [Infrastructure Platform](templates/aws-infrastructure-platform/.github/workflows/) | [49ff91c](https://github.com/vuskeedoo/aws-infrastructure-platform/tree/49ff91c2bcfacc0ce0b7f65df828a9f5ce6aff49/.github/workflows) | Pipeline, verification, provider review, release, deployment |
+
+These are independent snapshots. GitHub Actions ignores the nested workflow folders, so the schedules, releases and deployments stay inactive here. Both AWS repositories continue to use their own workflows. The lint export excludes the snapshots.
+
+To export a set with the original line endings, run these commands from the repository root in Bash or Git Bash. Set `project` to `aws-organizations-examples` for the other set.
+
+```sh
+project=aws-infrastructure-platform
+mkdir -p dist
+git -c core.autocrlf=false archive --format=zip --output="dist/$project.zip" "HEAD:templates/$project"
+```
+
+Each archive preserves the relative `.github/workflows/` paths. The platform copy also includes [the runner labels for actionlint](templates/aws-infrastructure-platform/.github/actionlint.yaml). Before using a set in another project, review its triggers, repository scripts, runners, permissions and environment settings. Project scripts stay in the source repositories.
 
 ## Run the checks
 
@@ -67,6 +86,6 @@ To focus on Terraform, run `pre-commit run terraform-order --all-files`. See the
 
 ## How this repository runs CI
 
-[Verify ci-lint](.github/workflows/verify.yml) calls the shared workflow on pull requests, pushes to `main` and manual dispatches. Examples exercise Terraform and JSON, the export script exercises ShellCheck, and the hooks and workflows exercise Python and YAML. The export leaves out this caller, the examples and the documentation.
+[Verify cicd](.github/workflows/verify.yml) calls the shared workflow on pull requests, pushes to `main` and manual dispatches. Examples exercise Terraform and JSON, the export script exercises ShellCheck, and the hooks and workflows exercise Python and YAML. The export leaves out this caller, the examples and the documentation.
 
 PR creation is limited to collaborators. Keep `@vuskeedoo` as the only writer to retain owner-only PR creation and merging. GitHub Actions runs with read-only contents permission.
